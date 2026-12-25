@@ -20,6 +20,8 @@ function legalPagesPlugin(base) {
       } catch {
         return;
       }
+      writeFileSync(resolve(outDir, "404.html"), template, "utf8");
+      writeFileSync(resolve(outDir, ".nojekyll"), "", "utf8");
       for (const [route, key] of Object.entries(LEGAL_ROUTE_MAP)) {
         const doc = LEGAL_DOCS[key];
         const cleanRoute = route.replace(/^\//, "");
