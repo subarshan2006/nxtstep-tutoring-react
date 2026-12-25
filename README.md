@@ -16,25 +16,34 @@ Open the local URL printed by Vite. The dev server includes the API and automati
 ## Features and routes
 
 - `/`: marketing homepage, actual LinkedIn embed, responsive design, public enquiry form.
-- `/session-report`: authorized staff reporting form.
+- `/privacy-policy` and `/terms-and-conditions`: public legal pages for OAuth and website usage.
+- `/session-report`: authorized staff reporting form (Google OAuth login).
 - `/session-admin`: private monthly reports, tutor/student filters, CSV export.
 - `/enquiry-admin`: private enquiries dashboard.
+- `/classrooms`: admin Google Classroom Connect & student synchronization dashboard.
 - `src/components/Home.jsx`: React homepage design and form.
-- `src/components/Staff.jsx`: React report forms and data dashboards.
+- `src/components/Legal.jsx` and `src/legalContent.js`: Privacy Policy and Terms & Conditions pages.
+- `src/components/Staff.jsx`: React Google OAuth login, report forms and admin dashboards.
+- `src/components/ClassroomConnect.jsx`: Google Classroom connection, sync, pagination, and student mapping UI.
 - `src/styles.css` and `src/staff.css`: responsive styles.
 - `public/assets`: logo and student image.
-- `server/api.mjs`: small portable Node API using built-in SQLite.
+- `server/api.mjs`: portable Node API using built-in SQLite and Google OAuth authentication.
+- `server/classroom.mjs`: Google Classroom OAuth offline-access flow, encrypted token storage, sync, and student mapping APIs.
 - `server/index.mjs`: production web server.
 
-## Configure staff access (optional)
+## Configure Google OAuth & Google Classroom
 
-Admin access is deliberately locked until configured. No default production password is included. Copy `.env.example` to `.env`, set `ADMIN_EMAIL` and a unique long `ADMIN_PASSWORD` (at least 12 characters), and optionally specify individual tutor accounts:
-
-```env
-TUTOR_ACCOUNTS_JSON='[{"email":"tutor@example.com","password":"choose-a-unique-long-password"}]'
-```
-
-A browser HTTP Basic authentication prompt protects the staff pages and APIs; use HTTPS in production. Tutors can submit session reports but cannot read reports or enquiries. This portable access method is separate from the original ChatGPT-hosted authentication. For a production business system with more employees, migrate to a managed identity service with MFA and an admin-managed staff directory. The server has basic request throttling; shared reverse proxies can affect IP-based limits.
+1. In Google Cloud Console, enable **Google Classroom API** for your project.
+2. Under **OAuth consent screen / Google Auth Platform -> Branding**, configure:
+   - Homepage: `https://www.nxtsteptutoring.com/`
+   - Privacy Policy: `https://www.nxtsteptutoring.com/privacy-policy`
+   - Terms of Service: `https://www.nxtsteptutoring.com/terms-and-conditions`
+3. Under **Clients -> Authorized redirect URIs**, add both login and Classroom Connect callbacks:
+   - Local dev: `http://localhost:5173/api/auth/google/callback` and `http://localhost:5173/api/classroom/callback`
+   - Local production preview (`npm start`): `http://localhost:3000/api/auth/google/callback` and `http://localhost:3000/api/classroom/callback`
+   - Production: `https://www.nxtsteptutoring.com/api/auth/google/callback` and `https://www.nxtsteptutoring.com/api/classroom/callback`
+4. Copy `.env.example` to `.env` and set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, a strong `SESSION_SECRET`, `ADMIN_EMAIL` (default `kavitha.nextsteptutoring@gmail.com`), and optional `TUTOR_EMAILS` (comma-separated).
+5. Website login uses minimal `openid email profile` scopes. Connecting Google Classroom on `/classrooms` uses a separate offline-access OAuth flow requesting read-only Classroom scopes (`classroom.courses.readonly`, `classroom.rosters.readonly`, `classroom.profile.emails`, `classroom.courseworkmaterials.readonly`, `classroom.coursework.students.readonly`) and stores AES-256-GCM encrypted tokens in SQLite (`oauth_connections`, `classrooms`, `classroom_students`, `audit_logs`).
 
 ## Email notifications
 

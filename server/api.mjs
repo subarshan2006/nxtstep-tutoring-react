@@ -2,12 +2,13 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createClassroomManager } from "./classroom.mjs";
 
 const SESSION_COOKIE = "nxtstep_session";
 const OAUTH_COOKIE = "nxtstep_oauth";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const OAUTH_TTL_MS = 10 * 60 * 1000;
-const STAFF_PATHS = new Set(["/session-report", "/session-admin", "/enquiry-admin"]);
+const STAFF_PATHS = new Set(["/session-report", "/session-admin", "/enquiry-admin", "/classrooms"]);
 
 const digest = (s) => createHash("sha256").update(s).digest();
 function equal(a, b) {
@@ -257,6 +258,7 @@ export function createApi(env = process.env) {
         const role = resolveRole(payload.email);
         if (role) {
           return {
+            sub: payload.sub || "",
             email: payload.email,
             name: payload.name || payload.email,
             picture: payload.picture || "",
@@ -298,6 +300,26 @@ export function createApi(env = process.env) {
   function update(data) {
     db.prepare("UPDATE records SET data=? WHERE id=?").run(JSON.stringify(data), data.id);
   }
+
+  const handleClassroom = createClassroomManager({
+    db,
+    env,
+    signingSecret,
+    googleClientId,
+    googleClientSecret,
+    send,
+    redirect,
+    body,
+    parseCookies,
+    setCookie,
+    signToken,
+    verifyToken,
+    equal,
+    requestOrigin,
+    isHttps,
+    checkOrigin,
+    limited,
+  });
 
   return async function handle(req, res, next) {
     const url = new URL(req.url, "http://localhost");
@@ -393,6 +415,7 @@ export function createApi(env = process.env) {
 
         const sessionToken = signToken(
           {
+            sub: clean(profile.sub, 120),
             email,
             name: clean(profile.name, 120) || email,
             picture: clean(profile.picture, 500),
@@ -416,6 +439,8 @@ export function createApi(env = process.env) {
       setCookie(res, SESSION_COOKIE, "", { maxAge: 0, secure: isHttps(req, env) });
       return send(res, 200, { ok: true });
     }
+
+    if (await handleClassroom(req, res, url, pathname, identity(req))) return;
 
     const isSession = pathname === "/api/sessions";
     const isEnquiry = pathname === "/api/enquiries";

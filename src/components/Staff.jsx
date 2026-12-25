@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ClassroomConnect from "./ClassroomConnect";
 
 const BASE = import.meta.env.BASE_URL;
 const day = () => {
@@ -456,8 +457,8 @@ function AdminRequired({ user, onLogout }) {
 export default function Staff({ path }) {
   const [auth, setAuth] = useState({ loading: true, authenticated: false, user: null, googleEnabled: true });
   const [authError, setAuthError] = useState("");
-  const isKnownRoute = ["/session-report", "/session-admin", "/enquiry-admin"].includes(path);
-  const isAdminRoute = path === "/session-admin" || path === "/enquiry-admin";
+  const isKnownRoute = ["/session-report", "/session-admin", "/enquiry-admin", "/classrooms"].includes(path);
+  const isAdminRoute = path === "/session-admin" || path === "/enquiry-admin" || path === "/classrooms";
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -517,6 +518,7 @@ export default function Staff({ path }) {
                   <>
                     <a href={`${BASE}session-admin`}>Admin reports</a>
                     <a href={`${BASE}enquiry-admin`}>Enquiries</a>
+                    <a href={`${BASE}classrooms`}>Classrooms</a>
                   </>
                 )}
               </>
@@ -556,6 +558,8 @@ export default function Staff({ path }) {
           <SessionReport user={user} />
         ) : path === "/session-admin" ? (
           <Admin />
+        ) : path === "/classrooms" ? (
+          <ClassroomConnect request={request} />
         ) : (
           <Admin enquiries />
         )}
